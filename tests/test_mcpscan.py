@@ -590,6 +590,24 @@ class TestMalformedManifests:
         # Findings from the rules that did run are kept.
         assert [f.rule_id for f in result.findings] == [RULE_PROMPT_INJECTION.id]
 
+    def test_rule_exception_still_prints_other_findings(self, capsys):
+        from mcpscan.cli import _print_result
+
+        class BrokenRule(MCPRule):
+            def check(self, target):
+                raise KeyError("boom")
+
+        broken = BrokenRule(
+            id="MR-999", name="Broken", severity=Severity.LOW, description="d", remediation="r"
+        )
+        result = MCPScanner(rules=[RULE_PROMPT_INJECTION, broken]).scan_manifest(
+            {"tools": [{"name": "t", "description": self.INJECTION}]}
+        )
+        _print_result(result)
+        out = capsys.readouterr().out
+        assert "Error: MR-999 failed: KeyError: 'boom'" in out
+        assert f"[{RULE_PROMPT_INJECTION.id}] {RULE_PROMPT_INJECTION.name}" in out
+
     def test_folder_with_one_malformed_file_exits_2(self, tmp_path, capsys):
         (tmp_path / "server.json").write_text(json.dumps(ONE_HIGH_MANIFEST))
         (tmp_path / "list.json").write_text("[]")

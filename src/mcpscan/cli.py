@@ -33,9 +33,10 @@ def _print_result(result, verbose: bool = False) -> None:
 
     if result.error:
         print(f"  Error: {result.error}")
-        return
-
-    if result.is_safe:
+        # A rule that raised does not hide the findings of the rules that ran.
+        if not result.findings:
+            return
+    elif result.is_safe:
         print(_color("  No security issues detected.", "SAFE"))
         return
 
